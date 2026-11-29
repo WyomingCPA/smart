@@ -42,7 +42,7 @@
             <div class="form-group mt-4">
                 <label><strong>Теги</strong></label>
 
-                <div class="row mt-2">
+                <div class="row mt-2" id="tagsContainer">
                     @foreach($tags as $tag)
                     <div class="col-md-3 mb-2">
                         <div class="form-check">
@@ -79,52 +79,58 @@
 </div>
 
 @stop
+
 @section('css')
 <style>
     .ck-editor__editable {
         min-height: 350px !important;
-        /* ставь сколько нужно */
     }
 </style>
 @endsection
-@section('js')
-<script src="https://cdn.ckeditor.com/ckeditor5/41.0.0/classic/ckeditor.js"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        ClassicEditor
-            .create(document.querySelector('#description'))
-            .catch(error => {
-                console.error(error);
-            });
-    });
 
-    document.addEventListener("DOMContentLoaded", function() {
+@section('js')
+{{-- Подключаем CKEditor 5 --}}
+<script src="{{ asset('js/ckeditor/ckeditor.js') }}"></script>
+
+
+<script>
+    // Ждем полной загрузки страницы и скриптов
+    window.addEventListener('load', function () {
+        // 1. Инициализация CKEditor с проверкой
+        if (typeof ClassicEditor !== 'undefined') {
+            ClassicEditor
+                .create(document.querySelector('#description'))
+                .catch(error => {
+                    console.error('Ошибка CKEditor:', error);
+                });
+        } else {
+            console.error('ClassicEditor не загружен. Проверьте CDN или порядок скриптов.');
+        }
+
+        // 2. Логика добавления тегов
         const addTagBtn = document.getElementById('addTagBtn');
         const newTagInput = document.getElementById('newTag');
-        const tagsRow = document.querySelector('.row.mt-2'); // контейнер чекбоксов
+        const tagsRow = document.getElementById('tagsContainer');
 
-        addTagBtn.addEventListener('click', function() {
-            const tagName = newTagInput.value.trim();
-            if (tagName === '') return;
+        if (addTagBtn && newTagInput && tagsRow) {
+            addTagBtn.addEventListener('click', function () {
+                const tagName = newTagInput.value.trim();
+                if (tagName === '') return;
 
-            // Создаём уникальный id
-            const tagId = 'new_' + Math.floor(Math.random() * 1000000);
+                const tagId = 'new_' + Math.floor(Math.random() * 1000000);
 
-            // Создаём новый чекбокс
-            const col = document.createElement('div');
-            col.className = 'col-md-3 mb-2';
-            col.innerHTML = `
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="tags_new[]" value="${tagName}" id="${tagId}" checked>
-                <label class="form-check-label" for="${tagId}">${tagName}</label>
-            </div>
-        `;
-            tagsRow.appendChild(col);
-
-            // очищаем input
-            newTagInput.value = '';
-        });
+                const col = document.createElement('div');
+                col.className = 'col-md-3 mb-2';
+                col.innerHTML = `
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="tags_new[]" value="${tagName}" id="${tagId}" checked>
+                        <label class="form-check-label" for="${tagId}">${tagName}</label>
+                    </div>
+                `;
+                tagsRow.appendChild(col);
+                newTagInput.value = '';
+            });
+        }
     });
 </script>
-
 @endsection
